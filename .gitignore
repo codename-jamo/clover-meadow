@@ -1,0 +1,4 @@
+# Claude's own settings for this folder (not part of the game)
+.claude/
+# Python leftovers
+__pycache__/

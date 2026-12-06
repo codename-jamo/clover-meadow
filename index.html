@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clover Meadow</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="src/style.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud">
+  <div id="luck" class="pill">
+    <svg viewBox="-1 -1 2 2" width="26" height="26" aria-hidden="true">
+      <g fill="#5fae3e" stroke="#2f6b22" stroke-width="0.06">
+        <circle cx="0" cy="-0.45" r="0.38"/><circle cx="0.45" cy="0" r="0.38"/>
+        <circle cx="0" cy="0.45" r="0.38"/><circle cx="-0.45" cy="0" r="0.38"/>
+      </g>
+    </svg>
+    <span id="luck-value">0</span><span class="label">Luck</span>
+  </div>
+  <div id="basket" class="pill small"></div>
+  <div id="goal" class="pill small"></div>
+  <div id="plot"></div>
+  <div id="crosshair"></div>
+  <div id="prompt"><b>E</b> Open the Garden Shed</div>
+  <div id="toast"></div>
+  <div id="fps"></div>
+</div>
+
+<div id="overlay">
+  <div class="card">
+    <h1>Clover Meadow</h1>
+    <p class="sub">working title &middot; first playable slice</p>
+    <p>Pick clovers and carry them to the Garden Shed to sell. You start with just
+       your hands, one clover at a time; soon tools, critters and machines do
+       the clearing. Clear each plot for a bonus, and save up to unlock the
+       next meadow. And keep an eye out: a few lucky clovers are hiding
+       among the ordinary ones, some of them buried under thick clumps.</p>
+    <ul class="keys">
+      <li><b>Mouse</b> look around</li>
+      <li><b>W A S D</b> walk &nbsp; <b>Shift</b> run</li>
+      <li><b>Space</b> jump</li>
+      <li><b>C</b> crouch for a closer look</li>
+      <li><b>Click</b> pick the clover under the dot</li>
+      <li><b>E</b> sell and shop at the Garden Shed</li>
+      <li><b>Q</b> push mower (once you have one)</li>
+      <li><b>Esc</b> pause</li>
+    </ul>
+    <button id="start">Click to start walking</button>
+  </div>
+</div>
+
+<div id="shop" class="hidden">
+  <div class="card shop-card">
+    <h2>Garden Shed</h2>
+    <p class="sold" id="shop-sold"></p>
+    <p class="sub">Spend your Luck on gear. You have <b id="shop-luck">0</b> Luck.</p>
+    <div id="shop-list"></div>
+    <button id="shop-close">Back to the meadow <span class="key">E</span></button>
+  </div>
+</div>
+
+<div id="problem" class="hidden"><div class="card"><h2>The game didn't start</h2><p id="problem-text"></p></div></div>
+
+<script>
+  // If anything stops the game from starting, say so on screen instead of
+  // leaving a blank page.
+  function showProblem(msg) {
+    var box = document.getElementById('problem');
+    if (!box) return;
+    document.getElementById('problem-text').innerHTML = msg;
+    box.classList.remove('hidden');
+  }
+  if (location.protocol === 'file:') {
+    showProblem('This page can\'t run when opened directly as a file. Double-click <b>Play.bat</b> in the game folder instead.');
+  }
+  window.addEventListener('error', function (e) {
+    showProblem('Error: ' + (e.message || 'unknown') + (e.filename ? '<br><small>' + e.filename + ':' + e.lineno + '</small>' : '') +
+      '<br><br>Send this message to Claude.');
+  });
+  setTimeout(function () {
+    if (!window.game && location.protocol !== 'file:') {
+      showProblem('The game is taking too long to load. It needs an internet connection the first time ' +
+        '(to fetch the 3D library). Check your connection and press <b>Ctrl+F5</b> to try again.');
+    }
+  }, 12000);
+</script>
+<script type="module" src="src/main.js" onerror="showProblem('A game file failed to load. Press Ctrl+F5 to reload. If it keeps happening, send this to Claude.')"></script>
+</body>
+</html>
