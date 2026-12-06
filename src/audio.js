@@ -4,7 +4,7 @@ export class Sound {
     if (this.ctx) { this.ctx.resume(); return; }
     const ctx = (this.ctx = new AudioContext());
     this.master = ctx.createGain();
-    this.master.gain.value = 0.8;
+    this.master.gain.value = this.volume ?? 0.8;
     this.master.connect(ctx.destination);
 
     // Wind: filtered noise whose volume slowly rises and falls.
@@ -21,6 +21,34 @@ export class Sound {
     this.windGain.gain.value = 0.05;
     src.connect(filter).connect(this.windGain).connect(this.master);
     src.start();
+
+    // Push mower: a soft whirr of the spinning blades, louder the faster you push.
+    const whirr = ctx.createBufferSource();
+    whirr.buffer = buf; whirr.loop = true; whirr.playbackRate.value = 1.7;
+    const wf = ctx.createBiquadFilter();
+    wf.type = 'bandpass'; wf.frequency.value = 1400; wf.Q.value = 3;
+    // A flutter on the volume, like blades going round.
+    const flutter = ctx.createOscillator(), depth = ctx.createGain();
+    flutter.frequency.value = 14; depth.gain.value = 0.5;
+    const swish = ctx.createGain(); swish.gain.value = 0.5;
+    flutter.connect(depth).connect(swish.gain);
+    this.mowerGain = ctx.createGain();
+    this.mowerGain.gain.value = 0;
+    whirr.connect(wf).connect(swish).connect(this.mowerGain).connect(this.master);
+    whirr.start(); flutter.start();
+    this.flutter = flutter;
+  }
+
+  setVolume(v) {
+    this.volume = v;
+    if (this.master) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
+  }
+
+  // level 0 (mower still or put away) .. 1 (pushing at walking speed)
+  setMower(level) {
+    if (!this.mowerGain) return;
+    this.mowerGain.gain.setTargetAtTime(level * 0.35, this.ctx.currentTime, 0.12);
+    this.flutter.frequency.setTargetAtTime(8 + level * 10, this.ctx.currentTime, 0.2);
   }
 
   setWind(level) {

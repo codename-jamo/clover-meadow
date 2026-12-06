@@ -212,6 +212,12 @@ a final, special walk to find it, then credits and an endless "keep playing" mod
   occasional glint hint.
 - Controls: mouse to look, WASD to walk, Shift to run, Space to jump (about
   0.8 m), C to crouch, click to pick, E at the stand/shed, Q for the mower.
+- Start/pause card has **settings** (mouse speed, invert up/down, volume;
+  kept separately from the save) and, once paused, a **Copy my playtest
+  stats** button: play time, Luck, finds, plots cleared and a timeline of
+  every purchase / plot clear, for testers to paste back to us.
+- Picked or mowed clovers leave pale cut **stubble** on the ground, so
+  cleared ground and mower stripes are easy to see. The mower whirrs.
 - Rocks are solid: you bump into them, step onto low ones, and can jump up
   and stand on the rest. No clovers grow under rocks.
 

@@ -83,7 +83,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dcefff;
 #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
   background: rgba(30, 50, 20, 0.35); }
 #overlay.hidden { display: none; }
-.card { max-width: 420px; padding: 26px 32px; border-radius: 22px; background: rgba(255, 252, 236, 0.95);
+.card { max-height: 92vh; overflow-y: auto; box-sizing: border-box; max-width: 420px; padding: 26px 32px; border-radius: 22px; background: rgba(255, 252, 236, 0.95);
   box-shadow: 0 10px 40px rgba(20, 40, 10, 0.3); text-align: center; }
 .card h1 { margin: 0; font-size: 40px; color: #3c7d26; }
 .card .sub { margin: 2px 0 14px; opacity: 0.6; font-size: 14px; }
@@ -92,3 +92,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dcefff;
 #start { font: inherit; font-size: 18px; font-weight: bold; color: #fff; background: #5fae3e; border: none;
   border-radius: 999px; padding: 12px 26px; cursor: pointer; box-shadow: 0 4px 0 #3c7d26; }
 #start:hover { background: #6cbd49; }
+.settings { margin: 16px auto 0; max-width: 300px; text-align: left; font-size: 14px; }
+.settings label { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0; }
+.settings input[type=range] { width: 150px; accent-color: #5fae3e; }
+.settings label.check { justify-content: flex-start; }
+#pause-extra { margin-top: 12px; }
+#pause-extra.hidden { display: none; }
+.small-btn { font: inherit; font-size: 14px; padding: 7px 16px; border: none; border-radius: 999px; cursor: pointer;
+  color: #3c7d26; background: rgba(95, 174, 62, 0.15); }
+.small-btn:hover { background: rgba(95, 174, 62, 0.28); }
+#copy-note:empty { display: none; }
+#copy-note textarea { font: 11px monospace; margin-top: 6px; }

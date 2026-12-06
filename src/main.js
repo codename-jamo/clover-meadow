@@ -15,6 +15,7 @@ import { plotIdAt } from './plots.js';
 import { buildShed, buildStand, canUseShed, canUseStand, shedDoor } from './shed.js';
 import { TOOLS, toolCost, toolStats, UNLOCK_WILDFLOWER } from './tools.js';
 import { PushMower } from './mower.js';
+import { settings, bindSettingsUI, statsReport, copyText } from './settings.js';
 import { HeldMagnifier } from './held.js';
 import { Player } from './player.js';
 import { Effects } from './fx.js';
@@ -36,7 +37,11 @@ const save = {
   tools: Object.assign({ carrier: 0, gear: 0, price: 0, boots: 0, magnifier: 0, pouch: 0, ladybug: 0, mower: 0 }, loaded.tools),
   unlocked: Object.assign({ wildflower: false }, loaded.unlocked),
   meadow: loaded.meadow || null,
+  playtest: Object.assign({ sec: 0, log: [] }, loaded.playtest), // play time + a diary of milestones
 };
+const BUILD = '2026-12-06';
+// Add a line to the playtest diary (with the play time it happened at).
+function logEvent(what) { save.playtest.log.push([Math.round(save.playtest.sec), what]); markDirty(); }
 let saveDirty = false, saveTimer = 0;
 function writeSave() {
   save.meadow = meadow.serialize();
@@ -80,6 +85,7 @@ let loadingSave = true; // while restoring your saved meadow, stay quiet
 let started = false, everLocked = false;
 const meadow = new Meadow(scene, field, lucky, {
   plotCleared(plot, reward) {
+    logEvent(`cleared plot ${plot.name} (${meadow.plots.filter((p) => p.done && !p.lawn).length} done)`);
     save.luck += reward;
     markDirty();
     sound.chime(true);
@@ -273,7 +279,7 @@ function sellAtStand() {
   const earned = sellBasket();
   writeSave();
   toast(`Sold ${n.toLocaleString()} clover${n === 1 ? '' : 's'} for ${(+earned.toFixed(2)).toLocaleString()} Luck`, 2);
-  if (!save.shopHint) { save.shopHint = true; setTimeout(() => toast('Spend your Luck in the Garden Shed next door (press E there).', 3.5), 2100); }
+  if (!save.shopHint) { save.shopHint = true; logEvent('first sale'); setTimeout(() => toast('Spend your Luck in the Garden Shed next door (press E there).', 3.5), 2100); }
 }
 
 function renderShop(soldFor = 0) {
@@ -320,6 +326,7 @@ function renderShop(soldFor = 0) {
       if (have || save.luck < UNLOCK_WILDFLOWER) return;
       save.luck -= UNLOCK_WILDFLOWER;
       save.unlocked.wildflower = true;
+      logEvent('unlocked the Wildflower Meadow');
       writeSave();
       sound.chime(true);
       refreshHud();
@@ -336,6 +343,7 @@ function renderShop(soldFor = 0) {
       <div class="now">Free</div><button>Regrow</button>`;
     row.querySelector('button').addEventListener('click', () => {
       meadow.regrowAll(luckyRng);
+      logEvent('regrew the meadow');
       lucky.wakeUp(player.pos);
       writeSave();
       closeShop();
@@ -351,8 +359,9 @@ function buyTool(t) {
   if (lvl >= t.max || save.luck < cost) return;
   save.luck -= cost;
   save.tools[t.id] = lvl + 1;
-  writeSave();
   applyTools(true);
+  logEvent(`bought ${t.id === 'carrier' ? stats.carrier.name : t.id === 'gear' ? stats.gear.name : `${t.name} ${lvl + 1}`} (${cost.toLocaleString()} Luck)`);
+  writeSave();
   sound.chime(true);
   if (t.id === 'ladybug' && lvl === 0) setTimeout(() => toast('A ladybug flew out of the shed to help you!', 3), 300);
   if (t.id === 'gear') setTimeout(() => toast(`New gear: ${stats.gear.name}! ${stats.gear.hold ? 'Hold the mouse button to gather.' : ''}`, 3), 300);
@@ -393,6 +402,8 @@ function showPause() {
   gathering = false;
   overlay.classList.remove('hidden');
   startBtn.textContent = 'Click to keep walking';
+  $('pause-extra').classList.remove('hidden');
+  $('copy-note').textContent = '';
 }
 function begin() {
   sound.start();
@@ -418,6 +429,20 @@ function lockFailed() {
   toast('Drag with the right mouse button to look around.', 3);
 }
 startBtn.addEventListener('click', begin);
+
+// Settings on the start/pause card, and the playtest stats button.
+function applySettings() {
+  player.sensitivity = settings.sensitivity;
+  player.invertY = settings.invertY;
+  sound.setVolume(settings.volume);
+}
+bindSettingsUI(applySettings);
+applySettings();
+$('copy-stats').addEventListener('click', () => {
+  const report = statsReport(save, { build: BUILD, plotsDone: meadow.plots.filter((p) => p.done && !p.lawn).length,
+    plotsTotal: meadow.plots.filter((p) => !p.lawn).length });
+  copyText(report, $('copy-note'));
+});
 document.addEventListener('pointerlockerror', lockFailed);
 document.addEventListener('pointerlockchange', () => {
   player.locked = document.pointerLockElement === canvas;
@@ -465,6 +490,8 @@ function frame() {
   const w = 0.75 + 0.35 * Math.sin(t * 0.13) + 0.15 * Math.sin(t * 0.37);
   wind.uWindStrength.value = w;
   sound.setWind(w - 0.4);
+  if (player.enabled) save.playtest.sec += dt; // play time (paused time doesn't count)
+  sound.setMower(mower.out && player.enabled ? Math.min(1, Math.hypot(player.vel.x, player.vel.z) / 2.5) : 0);
 
   player.speedMult = stats.speed * (mower.out ? 0.85 : 1); // pushing the mower slows you a little
   player.update(dt);

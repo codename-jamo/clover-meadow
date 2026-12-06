@@ -51,6 +51,15 @@
       <li><b>Esc</b> pause</li>
     </ul>
     <button id="start">Click to start walking</button>
+    <div class="settings">
+      <label>Mouse speed <input id="set-sens" type="range" min="0.3" max="2.5" step="0.05"></label>
+      <label>Volume <input id="set-vol" type="range" min="0" max="1" step="0.05"></label>
+      <label class="check"><input id="set-invert" type="checkbox"> Invert mouse up/down</label>
+    </div>
+    <div id="pause-extra" class="hidden">
+      <button id="copy-stats" class="small-btn">Copy my playtest stats</button>
+      <p id="copy-note" class="sub"></p>
+    </div>
   </div>
 </div>
 

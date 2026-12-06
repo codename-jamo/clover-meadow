@@ -20,6 +20,27 @@ export class Meadow {
     for (const p of this.plots) p.lawn = p.done = p.total === 0;
     this.foundClumps = new Set(); // clumps whose buried clover you've already picked
     this.buildMarkers(scene);
+    this.buildStubble(scene);
+  }
+
+  // ---------- stubble: where a clover was picked or mowed, a pale cut patch
+  // stays on the ground, so cleared ground (and mower stripes) are easy to see.
+  buildStubble(scene) {
+    const n = this.field.clovers.count;
+    const geo = new THREE.CircleGeometry(0.06, 8).rotateX(-Math.PI / 2);
+    this.stubble = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0x9dbc5c }), n);
+    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (let i = 0; i < n; i++) this.stubble.setMatrixAt(i, zero);
+    this.stubble.frustumCulled = false;
+    scene.add(this.stubble);
+    this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._p = new THREE.Vector3(); this._s = new THREE.Vector3();
+  }
+  showStubble(i) {
+    const f = this.field.clovers, s = (f.r[i] / 0.078) * (0.9 + ((i * 7919) % 100) / 250);
+    const x = f.x[i], z = f.z[i];
+    this._q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, (i * 2.39996) % 6.283);
+    this.stubble.setMatrixAt(i, this._m.compose(this._p.set(x, heightAt(x, z) + 0.006, z), this._q, this._s.set(s, 1, s)));
+    this.stubble.instanceMatrix.needsUpdate = true;
   }
 
   // ---------- gathering ----------
@@ -60,6 +81,7 @@ export class Meadow {
   take(i, loading) {
     const f = this.field;
     if (!f.clovers.gather(i)) return;
+    this.showStubble(i);
     f.blossoms.forNear(f.clovers.x[i], f.clovers.z[i], 0.02, (j) => { f.blossoms.gather(j); }); // its flower goes with it
     const c = f.clumpOf[i];
     if (c >= 0) {
@@ -104,7 +126,9 @@ export class Meadow {
   // Everything grows back: all clovers, all clumps, new treasure underneath.
   regrowAll(rng) {
     const f = this.field;
-    for (let i = 0; i < f.clovers.count; i++) if (f.clovers.gone[i]) f.clovers.regrow(i);
+    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (let i = 0; i < f.clovers.count; i++) if (f.clovers.gone[i]) { f.clovers.regrow(i); this.stubble.setMatrixAt(i, zero); }
+    this.stubble.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < f.blossoms.count; i++) if (f.blossoms.gone[i]) f.blossoms.regrow(i);
     for (const c of f.clumps) { c.remaining = c.members.length; if (c.treasure) c.leaves = rng() < 0.3 ? 5 : 4; }
     for (const p of this.plots) { p.gathered = 0; p.done = p.lawn; this.hideFlag(p); }

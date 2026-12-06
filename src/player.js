@@ -25,6 +25,8 @@ export class Player {
     this.bob = 0;
     this.enabled = false;
     this.speedMult = 1;    // raised by Lucky Boots
+    this.sensitivity = 1;  // mouse speed (from the settings)
+    this.invertY = false;
     this.feet = null;      // height of your feet (set on the first update)
     this.vy = 0;           // up/down speed while jumping or falling
     this.onGround = true;
@@ -40,8 +42,9 @@ export class Player {
   }
 
   look(dx, dy) {
-    this.yaw -= dx * 0.0022;
-    this.pitch = Math.max(-1.5, Math.min(0.7, this.pitch - dy * 0.0022));
+    const s = 0.0022 * this.sensitivity;
+    this.yaw -= dx * s;
+    this.pitch = Math.max(-1.5, Math.min(0.7, this.pitch - dy * s * (this.invertY ? -1 : 1)));
   }
 
   // Where your feet would rest at (x, z): the ground, or a rock top you're up on.
