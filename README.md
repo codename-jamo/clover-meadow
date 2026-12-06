@@ -10,6 +10,7 @@ lucky four- and five-leaf clovers hiding among them. Early test build.
 
 Controls: mouse to look, WASD to walk, Shift to run, Space to jump, C to
 crouch, click to pick, E at the Clover Stand (sell) and Garden Shed (shop),
-Q for the push mower. Progress saves in your browser.
+Q for the push mower, L to send a ladybug to a plot. Progress saves in
+your browser (Esc → New game starts over). After an update, press Ctrl+F5.
 
 The design is in [docs/DESIGN.md](docs/DESIGN.md).

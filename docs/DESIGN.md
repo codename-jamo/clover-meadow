@@ -21,6 +21,8 @@ Target: **Steam (Windows first)**.
 | Art | Stylized low-poly, soft colors | Runs well with tens of thousands of clovers; all art can be made in code. |
 | Upgrades & helpers | Visible critters and held/worn tools | You *see* the ladybug, bunny and bees working; upgrades are things you carry. |
 | Sessions | Long sit-down sessions | Active play is the main source of Luck. Offline progress is small (a "welcome back" bonus, not the main engine). |
+| Machines | **Cut** (Dec 2026) | The Push Mower turned it into a lawn-mower simulator. Critters you feed do the bulk clearing instead. See "Progression rework". |
+| Hand tools | A **switchable set** (keys 1–5); each bought once, then upgraded | Every tool does a different job and is visible in your hand. No sprint-and-vacuum. |
 
 ## Core loop: gather, sell, clear plots (built)
 
@@ -71,6 +73,91 @@ about 30 a second, so the carrier and the walk back to the stand set the pace.
 (stems stay apart). Picking by hand snaps to the clover nearest the dot
 (10 cm of slack), lucky clovers have a generous click area, and the dot
 opens into a ring whenever something pickable is under it.
+
+## Progression rework (agreed Dec 2026, not built yet)
+
+Playtesting showed two problems: once the Push Mower arrives the game
+becomes "mow, walk back, sell, buy a wider mower" for 40 minutes, and lucky
+clovers (20 Luck) are pocket change next to a mower catcher (1,500+). This
+rework replaces the machines with **hand tools you switch between** and
+**critters you feed from gardens grown in cleared plots**. It supersedes the
+"Automation ladder" and "Push Mower" sections below.
+
+### 1. Hand tools: a switchable set
+
+You carry a tool belt and switch with the number keys. Each tool is bought
+once in the shed, then has 2–3 upgrades that make it better at its own job
+(not a different tool). The one you hold is drawn in your hand with its own
+little animation, like the Magnifying Glass. Every tool has a catch, so you
+choose by situation rather than always using the newest.
+
+| Tool | How it works | The catch | Good for | Upgrades improve |
+|---|---|---|---|---|
+| **Hands** (free) | Click one clover, exact | Slow | Lucky clovers, tight spots between rocks | (none) |
+| **Garden Gloves** | Hold to pluck a steady stream where you aim | Can't run while plucking | Tidying a plot's edges | Pluck rate |
+| **Hand Rake** | Drag in short strokes; clovers gather into a small **pile**; one click scoops the pile into your carrier | Two steps, short reach | Small patches | Reach, pile size |
+| **Garden Rake** | Hold to draw back, release to sweep a wide arc in front of you, leaving a big pile | Must stand still to swing; short recovery after each swing | Open ground | Arc width, recovery time |
+| **Trowel** | Dig at a clump: a few clicks, dirt flies, what's buried pops up | Only works on clumps | Clumps become a little dig, not something you run over | Clicks per clump |
+| **Shears** (Wildflower) | Snip flowers / tall grass hiding clovers | Gathers nothing itself | Revealing hidden spots | Snip size |
+
+Notes:
+- Raking means stopping: you stand, sweep, scoop. Piles let you see the
+  haystack heap up, and give critters something to fly to.
+- No tool ever takes a lucky clover. Any tool can still click one.
+- Carriers ("Something to Carry") stay as they are.
+- Later meadows add new tools to the belt rather than replacing old ones
+  (Scythe, Golden Scythe, Fairy Sickle are open to the same treatment).
+
+### 2. Critters need food, and food grows in cleared plots
+
+Critters are the automation, but you manage them instead of driving a
+machine. Each has an **energy meter**: working uses it up, feeding fills it.
+
+- **Clearing a plot turns it into ground you can use.** In a cleared plot
+  you can plant a **garden bed** (seeds bought in the shed with Luck).
+- **Crops grow while you hunt.** Plant, go look for lucky clovers, come back
+  to harvest, feed. The wait is the time you spend spotting.
+- **Each critter eats its own food:**
+
+  | Critter | Food | Meadow |
+  |---|---|---|
+  | Ladybug | Dandelions / marigolds (nectar) | Backyard |
+  | Bunny | Carrots, lettuce | Wildflower |
+  | Bees | Flower beds; they work near where you plant them | Hillside |
+  | Hedgehog | Berries or mushrooms | Moonlit |
+  | Fairies | Moonflowers | Fairy Ring |
+
+Keeping it from becoming a chore:
+- One feeding lasts several minutes of work, not seconds.
+- Running out is a gentle nudge (she gets sleepy and rides on your
+  shoulder, still nibbling a little), never a punishment.
+- Feeding feels good: the critter perks up, munches, does a happy hop.
+- Cut a step: a **trough / hutch** beside a garden that critters eat from on
+  their own, so you stock it instead of hand-feeding each one (to decide).
+
+### 3. Lucky clovers drive progression
+
+Ordinary clovers (sold at the stand) pay for basics: seeds, carriers, tool
+upgrades. **Lucky clovers** pay for what matters: new critters, rare seeds,
+new tools and the next meadow. Spotting stays essential however much the
+critters clear. (Exact form to decide: Luck from lucky clovers only, a
+separate currency, or Clover Book milestones.)
+
+### 4. Plots matter (ideas, to decide)
+
+- Plots open in stages (overgrown or fenced until you open them).
+- Some plots hide something special: a five-leaf patch, a critter's home,
+  a buried item.
+- A meadow's goal becomes "find / clear these" rather than a Luck total.
+
+### Removing what's built
+
+- **Push Mower**: delete `src/mower.js`, the Q key, its shop entry, the
+  catcher in the HUD and its save field.
+- **Gathering Gear** ladder (Quick Fingers → Garden Rake as radius/rate
+  numbers): replaced by the tool belt above.
+- **Ladybug**: stays; gains an energy meter and nectar food.
+- Prices and the 30,000 unlock need retuning once the above is in.
 
 ## Pillars
 
@@ -135,7 +222,7 @@ Decisions:
    (automation never takes a lucky clover): automate the haystack, never
    the needles. The first pillar above says the same.
 
-### Automation ladder (proposal, not agreed yet)
+### Automation ladder (superseded by "Progression rework" above: no machines)
 
 | Meadow | Tools (you use) | Critters (work near you) | Machines / vehicles (work on their own) |
 |---|---|---|---|
@@ -247,7 +334,7 @@ The first minutes: pick one clover, walk it back to the Clover Stand, press E to
 sell it for 1 Luck; two trips buys Pockets, then Quick Fingers, Teacup, and
 so on. Around 500 Luck the Push Mower takes over from picking by hand.
 
-## Push Mower (built)
+## Push Mower (built; to be removed, see "Progression rework")
 
 The first machine (`src/mower.js`). Once bought, **Q** takes it out or puts
 it away. It rolls about a metre in front of you and mows a strip as you
@@ -291,9 +378,12 @@ shed (2 ladybugs: 133 eaten in 2 minutes, 6 clumps opened).
 1. ~~Garden shed + first tools~~ (done).
 2. ~~Ladybug critter~~ (done, reworked into a clover-eater).
 3. ~~Smaller Backyard, new prices, Push Mower, Wildflower unlock goal~~ (done).
-4. Play-test and tune the Backyard's pacing (45–60 min).
-5. Wildflower Meadow + travel between meadows (Bunny, Robo-Mower, Delivery Cart).
-6. Clover Book screen.
-7. Shiny / golden variants, decoys.
-8. Replant + Seeds (New Game+).
-9. Desktop wrapper, settings menu, Steam page assets.
+4. **Progression rework** (see that section): cut the mower, build the
+   tool belt with visible tools, garden beds in cleared plots, ladybug
+   energy + nectar, lucky clovers as the key currency.
+5. Play-test and tune the Backyard's pacing (45–60 min).
+6. Wildflower Meadow + travel between meadows (Bunny + carrots, Shears).
+7. Clover Book screen.
+8. Shiny / golden variants, decoys.
+9. Replant + Seeds (New Game+).
+10. Desktop wrapper, settings menu, Steam page assets.
