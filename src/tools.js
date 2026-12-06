@@ -40,6 +40,8 @@ export const GEAR = [
 
 // The push mower: mows a strip in front of you as you walk. Width per level.
 export const MOWER_WIDTH = [0, 0.6, 0.8, 1.0, 1.25];
+// Its grass catcher: the mower fills this, not your carrier. Clovers per level.
+export const MOWER_BAG = [0, 400, 650, 1000, 1500];
 
 // The big goal of the Backyard.
 export const UNLOCK_WILDFLOWER = 30000;
@@ -94,9 +96,9 @@ export const TOOLS = [
   {
     id: 'mower', kind: 'machine', name: 'Push Mower', icon: '🌀', max: MOWER_WIDTH.length - 1,
     costs: [500, 1200, 2800, 6000],
-    blurb: 'Press Q to push it. It mows a strip in front of you as you walk and fills your carrier. It never cuts lucky clovers.',
+    blurb: 'Press Q to push it. It mows a strip in front of you as you walk, into its own big grass catcher. Both hands are on the handle, so you can\'t pick ordinary clovers while mowing (lucky ones, yes). It never cuts lucky clovers.',
     title: (l) => (l ? `level ${l} / ${MOWER_WIDTH.length - 1}` : 'not owned'),
-    effect: (l) => `mows a ${MOWER_WIDTH[l]} m wide strip`,
+    effect: (l) => `mows a ${MOWER_WIDTH[l]} m strip · catcher holds ${MOWER_BAG[l]}`,
   },
 ];
 
@@ -121,5 +123,6 @@ export function toolStats(levels) {
     slots: 16 + 4 * p,               // lucky clovers out in the open
     ladybugs: levels.ladybug || 0,
     mowerWidth: MOWER_WIDTH[Math.min(levels.mower || 0, MOWER_WIDTH.length - 1)],
+    mowerBag: MOWER_BAG[Math.min(levels.mower || 0, MOWER_BAG.length - 1)],
   };
 }

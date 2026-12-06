@@ -32,6 +32,7 @@ const loaded = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
 const save = {
   luck: loaded.luck || 0,
   basket: loaded.basket || 0,
+  bag: loaded.bag || 0,          // clovers in the mower's grass catcher
   picked: loaded.picked || 0,
   found: Object.assign({ 4: 0, 5: 0 }, loaded.found),
   tools: Object.assign({ carrier: 0, gear: 0, price: 0, boots: 0, magnifier: 0, pouch: 0, ladybug: 0, mower: 0 }, loaded.tools),
@@ -167,6 +168,11 @@ function refreshHud() {
   basketEl.innerHTML = `<span class="ico">${stats.carrier.icon}</span>${save.basket} / ${stats.capacity}`;
   basketEl.title = stats.carrier.name;
   basketEl.classList.toggle('full', save.basket >= stats.capacity);
+  // The mower's catcher, shown once you own a mower.
+  if (stats.mowerBag) {
+    basketEl.innerHTML += ` &nbsp;<span class="ico">🌀</span>${save.bag} / ${stats.mowerBag}`;
+    if (mower.out) basketEl.classList.toggle('full', save.bag >= stats.mowerBag);
+  }
   goalEl.textContent = save.unlocked.wildflower || !save.picked ? ''
     : `🌼 Goal: Wildflower Meadow · ${Math.min(100, Math.floor((save.luck / UNLOCK_WILDFLOWER) * 100))}%`;
 }
@@ -231,6 +237,11 @@ function gatherTick(fresh) {
   if (slot) { pickLucky(slot); return 'lucky'; }
   if (fresh && nearShed) { openShop(); return 'shed'; }
   if (fresh && nearStand) { sellAtStand(); return 'stand'; }
+  // Both hands on the mower: no picking ordinary clovers (lucky ones still work, above).
+  if (mower.out) {
+    if (fresh) toast('Your hands are on the mower. Press Q to put it away and pick by hand.', 2.2);
+    return null;
+  }
   const room = stats.capacity - save.basket;
   if (room <= 0) {
     if (fresh || basketWarnIn <= 0) { toast(fullMessage(), 2.2); sound.thud(); basketWarnIn = 2; }
@@ -247,8 +258,8 @@ function gatherTick(fresh) {
 
 // Clovers you (or your mower) just gathered go into your carrier.
 // `flies` = how many of them to show flying up to you.
-function intoBasket(got, at, flies) {
-  save.basket += got.length;
+function intoBasket(got, at, flies, toBag = false) {
+  if (toBag) save.bag += got.length; else save.basket += got.length;
   save.picked += got.length;
   markDirty();
   const idx = field.clovers, col = new THREE.Color();
@@ -260,26 +271,28 @@ function intoBasket(got, at, flies) {
   if (at && got.length > 1) floatText(`+${got.length}`, at.clone().setY(at.y + 0.2), 'small');
   const now = performance.now();
   if (now - lastPluck > 90) { sound.pluck(got.length); lastPluck = now; }
-  if (save.basket >= stats.capacity) toast(fullMessage(), 2.5);
+  if (toBag ? save.bag >= stats.mowerBag : save.basket >= stats.capacity) toast(toBag ? bagFullMessage() : fullMessage(), 2.5);
   refreshHud();
 }
 
-// The push mower mows wherever it rolls, until your carrier is full.
+// The push mower mows wherever it rolls, into its own grass catcher, until that's full.
 function mowAt(p) {
-  const room = stats.capacity - save.basket;
+  const room = stats.mowerBag - save.bag;
   if (room <= 0) {
-    if (basketWarnIn <= 0) { toast(fullMessage(), 2.2); sound.thud(); basketWarnIn = 3; }
+    if (basketWarnIn <= 0) { toast(bagFullMessage(), 2.2); sound.thud(); basketWarnIn = 3; }
     return;
   }
   const got = meadow.gather(p.x, p.z, stats.mowerWidth / 2, room);
-  if (got.length) intoBasket(got, null, Math.random() < 0.15 ? 1 : 0);
+  if (got.length) intoBasket(got, null, Math.random() < 0.15 ? 1 : 0, true);
 }
+const bagFullMessage = () => 'The mower\'s grass catcher is full! Push it to the Clover Stand and press E to sell.';
 let lastPluck = 0;
 
 function toggleMower() {
   if (!save.tools.mower) return;
   const on = mower.toggle();
-  toast(on ? 'Push mower out: walk to mow. Q to put it away.' : 'Mower put away.', 2);
+  toast(on ? 'Push mower out: walk to mow. Q to put it away.' : 'Mower put away: you can pick by hand again.', 2);
+  refreshHud();
 }
 
 function fullMessage() {
@@ -291,11 +304,13 @@ function fullMessage() {
 const shopEl = $('shop'), shopList = $('shop-list');
 let shopOpen = false, nearShed = false, nearStand = false;
 
+// Everything you have to sell: your carrier plus the mower's catcher.
+const toSell = () => save.basket + save.bag;
 function sellBasket() {
-  if (save.basket <= 0) return 0;
-  const n = save.basket, earned = n * stats.sellPrice;
+  if (toSell() <= 0) return 0;
+  const n = toSell(), earned = n * stats.sellPrice;
   save.luck += earned;
-  save.basket = 0;
+  save.basket = 0; save.bag = 0;
   markDirty();
   sound.chime(n > 5);
   bumpLuck();
@@ -305,7 +320,7 @@ function sellBasket() {
 
 // Press E at the Clover Stand: sell everything you're carrying.
 function sellAtStand() {
-  const n = save.basket;
+  const n = toSell();
   if (!n) { toast('Nothing to sell yet. Gather some clovers first!', 2); return; }
   const earned = sellBasket();
   writeSave();
@@ -555,11 +570,11 @@ function frame() {
   let onTarget = false;
   if (player.enabled && !nearShed && !nearStand) {
     onTarget = !!lucky.findUnderRay(camera.position, player.forward(tmp), stats.reach);
-    if (!onTarget) { const a = aimPoint(); onTarget = !!a && meadow.hasClover(a.x, a.z, stats.gear.radius); }
+    if (!onTarget && !mower.out) { const a = aimPoint(); onTarget = !!a && meadow.hasClover(a.x, a.z, stats.gear.radius); }
   }
   crosshairEl.classList.toggle('on', onTarget);
-  promptEl.innerHTML = nearShed ? `<b>E</b> Open the Garden Shed` : save.basket > 0
-    ? `<b>E</b> Sell ${save.basket} clover${save.basket === 1 ? '' : 's'} at the Clover Stand`
+  promptEl.innerHTML = nearShed ? `<b>E</b> Open the Garden Shed` : toSell() > 0
+    ? `<b>E</b> Sell ${toSell()} clover${toSell() === 1 ? '' : 's'} at the Clover Stand`
     : `<b>E</b> Clover Stand: nothing to sell yet`;
   promptEl.classList.toggle('show', nearShed || nearStand);
   refreshPlot();

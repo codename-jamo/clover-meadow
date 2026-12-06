@@ -239,7 +239,7 @@ of each item come with later meadows.
 | Magnifying Glass | 4 | 20 then ×1.75 | more frequent, wider glints (also over clumps hiding a lucky clover) |
 | Seed Pouch | 2 | 100, 200 | +4 lucky clovers in the open (16 → 24) |
 | Ladybug (critter) | 3 | 150 then ×2.2 | +1 ladybug |
-| Push Mower (machine) | 4 | 500, 1,200, 2,800, 6,000 | mows a strip 0.6 → 0.8 → 1.0 → 1.25 m wide |
+| Push Mower (machine) | 4 | 500, 1,200, 2,800, 6,000 | mows a strip 0.6 → 0.8 → 1.0 → 1.25 m wide; catcher 400 → 650 → 1,000 → 1,500 |
 
 Everything except the goal adds up to ~14,000 Luck.
 
@@ -251,10 +251,17 @@ so on. Around 500 Luck the Push Mower takes over from picking by hand.
 
 The first machine (`src/mower.js`). Once bought, **Q** takes it out or puts
 it away. It rolls about a metre in front of you and mows a strip as you
-walk, straight into your carrier; when the carrier is full it stops mowing
-until you sell. You walk 15% slower while pushing it. It never cuts lucky
-clovers, and mowing a clump uncovers what's buried there. You can still
-click to pick lucky clovers while pushing it.
+walk, into its own **grass catcher** (holds 400 → 650 → 1,000 → 1,500 by
+level, shown next to your carrier in the HUD). When the catcher is full it
+stops mowing until you sell; E at the stand sells the carrier and the
+catcher together. You walk 15% slower while pushing it. It never cuts lucky
+clovers, and mowing a clump uncovers what's buried there.
+
+**One or the other:** while the mower is out, both hands are on the handle,
+so clicking doesn't pick ordinary clovers (no double-dipping with a rake).
+Lucky clovers can still be clicked. Put it away (Q) to pick by hand.
+(Changed after playtest feedback, Dec 2026.)
+
 ## Ladybug (built)
 
 Bought in the shed under "Critter helpers" (3 levels in the Backyard, 150 Luck
