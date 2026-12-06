@@ -48,7 +48,9 @@ const BUILD = '2026-12-06';
 // Add a line to the playtest diary (with the play time it happened at).
 function logEvent(what) { save.playtest.log.push([Math.round(save.playtest.sec), what]); markDirty(); }
 let saveDirty = false, saveTimer = 0;
+let startingOver = false; // set by the New game button, so nothing saves over the fresh start
 function writeSave() {
+  if (startingOver) return;
   save.meadow = meadow.serialize();
   save.ladybugPlots = ladybugs.assignments();
   localStorage.setItem(SAVE_KEY, JSON.stringify(save));
@@ -490,7 +492,24 @@ const playtestReport = () => statsReport(save, { build: BUILD, plotsDone: meadow
 $('send-feedback').addEventListener('click', () => {
   writeSave();
   window.open(feedbackLink(playtestReport()), '_blank', 'noopener');
-});$('copy-stats').addEventListener('click', () => {
+});
+// New game: click once, then again to confirm (within a few seconds).
+// Wipes the save (not your settings) and reloads the page.
+let newGameArmed = 0;
+$('new-game').addEventListener('click', () => {
+  const btn = $('new-game');
+  if (performance.now() < newGameArmed) {
+    startingOver = true;
+    localStorage.removeItem(SAVE_KEY);
+    location.reload();
+    return;
+  }
+  newGameArmed = performance.now() + 4000;
+  btn.textContent = 'Erase all progress? Click again';
+  btn.classList.add('danger');
+  setTimeout(() => { btn.textContent = '🌱 New game'; btn.classList.remove('danger'); }, 4000);
+});
+$('copy-stats').addEventListener('click', () => {
   const report = statsReport(save, { build: BUILD, plotsDone: meadow.plots.filter((p) => p.done && !p.lawn).length,
     plotsTotal: meadow.plots.filter((p) => !p.lawn).length });
   copyText(report, $('copy-note'));

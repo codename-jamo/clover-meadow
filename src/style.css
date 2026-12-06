@@ -101,6 +101,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dcefff;
 .small-btn { font: inherit; font-size: 14px; padding: 7px 16px; border: none; border-radius: 999px; cursor: pointer;
   color: #3c7d26; background: rgba(95, 174, 62, 0.15); }
 .small-btn:hover { background: rgba(95, 174, 62, 0.28); }
+#pause-extra .small-btn { margin: 3px 2px; }
+.small-btn.danger { color: #fff; background: #c0442b; }
+.small-btn.danger:hover { background: #d4523a; }
 #copy-note:empty { display: none; }
 #pause-extra .fine { font-size: 12px; margin: 8px 0 0; }
 #copy-note textarea { font: 11px monospace; margin-top: 6px; }
