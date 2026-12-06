@@ -7,6 +7,7 @@ import { heightAt } from './world.js';
 import { STEM_H } from './clovers.js';
 import { CLOVER_R } from './field.js';
 import { standCounter } from './shed.js';
+import { PLOT_SIZE } from './plots.js';
 
 export const LADYBUG = {
   EAT_TIME: 0.8,   // seconds to munch one clover
@@ -88,7 +89,7 @@ function makeLadybugModel() {
 }
 
 // ---------- behaviour ----------
-const _to = new THREE.Vector3(), _want = new THREE.Vector3(), _fwd = new THREE.Vector3();
+const _to = new THREE.Vector3(), _want = new THREE.Vector3(), _fwd = new THREE.Vector3(), _center = new THREE.Vector3();
 
 class Ladybug {
   constructor(scene, from, phase) {
@@ -103,8 +104,12 @@ class Ladybug {
     this.target = -1;      // index of the clover she's heading to / eating
     this.tummy = 0;        // clovers eaten since she last sold
     this.farTime = 0;
+    this.plot = -1;        // plot she's been sent to work (-1 = she stays with you)
     this.t = Math.random() * 10;
   }
+
+  // Where she grazes around: her plot's middle, or you.
+  anchor(owner, player) { return this.plot >= 0 ? owner.plotCenter(this.plot) : player.pos; }
 
   fly(dest, maxSpeed, dt) {
     _to.subVectors(dest, this.pos);
@@ -121,18 +126,27 @@ class Ladybug {
     const flying = this.state !== 'eat';
 
     if (this.state === 'follow') {
-      // Hover in front of you, circling a little.
-      camera.getWorldDirection(_fwd); _fwd.y = 0; _fwd.normalize();
       const a = this.t * 1.1 + this.phase;
-      _want.set(player.pos.x + _fwd.x * 1.9 + Math.cos(a) * 0.6, 0, player.pos.z + _fwd.z * 1.9 + Math.sin(a) * 0.6);
-      _want.y = heightAt(_want.x, _want.z) + 1.0 + Math.sin(this.t * 2.3 + this.phase) * 0.15;
-      const playerSpeed = Math.hypot(player.vel.x, player.vel.z);
-      this.fly(_want.clone(), Math.max(4, playerSpeed * 1.4), dt);
+      if (this.plot >= 0) {
+        // Working a plot: circle over the middle of it.
+        const c = owner.plotCenter(this.plot);
+        _want.set(c.x + Math.cos(a) * 1.2, 0, c.z + Math.sin(a) * 1.2);
+        _want.y = heightAt(_want.x, _want.z) + 1.4 + Math.sin(this.t * 2.3 + this.phase) * 0.15;
+        this.fly(_want.clone(), 6, dt);
+      } else {
+        // Hover in front of you, circling a little.
+        camera.getWorldDirection(_fwd); _fwd.y = 0; _fwd.normalize();
+        _want.set(player.pos.x + _fwd.x * 1.9 + Math.cos(a) * 0.6, 0, player.pos.z + _fwd.z * 1.9 + Math.sin(a) * 0.6);
+        _want.y = heightAt(_want.x, _want.z) + 1.0 + Math.sin(this.t * 2.3 + this.phase) * 0.15;
+        const playerSpeed = Math.hypot(player.vel.x, player.vel.z);
+        this.fly(_want.clone(), Math.max(4, playerSpeed * 1.4), dt);
+      }
       if ((this.timer -= dt) <= 0) {
         if (this.tummy >= LADYBUG.TUMMY) { this.state = 'deliver'; }
         else {
-          const i = owner.findSpot(player.pos, this);
+          const i = owner.findSpot(this.anchor(owner, player), this);
           if (i >= 0) { this.target = i; this.state = 'seek'; }
+          else if (this.plot >= 0) owner.plotFinished(this); // nothing left: back to you
           else this.timer = 2;
         }
       }
@@ -156,7 +170,8 @@ class Ladybug {
         if (owner.edible(this.target)) { owner.eat(this.target, this); this.tummy++; }
         this.nextBite(owner, player);
       }
-      const far = Math.hypot(player.pos.x - this.pos.x, player.pos.z - this.pos.z) > GIVE_UP;
+      // Wander too far from her and she comes back to you (unless she's working a plot).
+      const far = this.plot < 0 && Math.hypot(player.pos.x - this.pos.x, player.pos.z - this.pos.z) > GIVE_UP;
       if (far && this.state === 'eat') this.goHome(1);
     } else if (this.state === 'deliver') {
       // Full: off to the Clover Stand to sell, then back to you.
@@ -171,13 +186,14 @@ class Ladybug {
   }
 
   // After a bite: full → go sell; otherwise hop to the next clover close by,
-  // or fly to a fresh spot near you.
+  // or fly to a fresh spot near you (or in her plot).
   nextBite(owner, player) {
     if (this.tummy >= LADYBUG.TUMMY) { this.target = -1; this.state = 'deliver'; return; }
-    const far = Math.hypot(player.pos.x - this.pos.x, player.pos.z - this.pos.z) > GRAZE_RANGE + 3;
+    const far = this.plot < 0 && Math.hypot(player.pos.x - this.pos.x, player.pos.z - this.pos.z) > GRAZE_RANGE + 3;
     let i = far ? -1 : owner.nearestEdible(this.pos, NIBBLE_REACH, this);
-    if (i < 0) i = owner.findSpot(player.pos, this);
+    if (i < 0) i = owner.findSpot(this.anchor(owner, player), this);
     if (i >= 0) { this.target = i; this.state = 'seek'; }
+    else if (this.plot >= 0) owner.plotFinished(this);
     else this.goHome(2);
   }
 
@@ -223,7 +239,9 @@ export class Ladybugs {
     this.idx = meadow.field.clovers;
     this.clumpOf = meadow.field.clumpOf;
     this.clumps = meadow.field.clumps;
+    this.plotOf = meadow.field.plotOf;
     this.onSell = onSell;
+    this.onPlotDone = null; // (bug, plotId): she ate everything in her plot and came back
     this.bugs = [];
   }
 
@@ -238,42 +256,88 @@ export class Ladybugs {
 
   claimed(i, bug) { return this.bugs.some((b) => b !== bug && b.target === i); }
 
-  // The nearest uneaten clover within `reach` of a point (not one another ladybug is on).
+  // Can this ladybug eat clover i? Not if it's gone, another ladybug is on it,
+  // or she's been sent to a plot and it's outside that plot.
+  canEat(i, bug) {
+    return !this.idx.hidden[i] && !this.claimed(i, bug) && (bug.plot < 0 || this.plotOf[i] === bug.plot);
+  }
+
+  // The nearest clover she can eat within `reach` of a point.
   nearestEdible(pos, reach, bug) {
     let best = -1, bd = Infinity;
     this.idx.forNear(pos.x, pos.z, reach, (i) => {
-      if (this.idx.hidden[i] || this.claimed(i, bug)) return;
+      if (!this.canEat(i, bug)) return;
       const d = Math.hypot(this.idx.x[i] - pos.x, this.idx.z[i] - pos.z);
       if (d < bd) { bd = d; best = i; }
     });
     return best;
   }
 
-  // Somewhere new to eat, near you. Clumps first (she loves the thick stuff,
-  // and eating one down uncovers whatever is buried there), then any clovers.
-  findSpot(playerPos, bug) {
+  // Somewhere new to eat, near `around` (you, or the middle of her plot).
+  // Clumps first (she loves the thick stuff, and eating one down uncovers
+  // whatever is buried there), then any clovers.
+  findSpot(around, bug) {
     let best = -1, bd = Infinity;
     for (const c of this.clumps) {
       if (c.remaining <= 0) continue;
-      const d = Math.hypot(c.x - playerPos.x, c.z - playerPos.z);
+      const d = Math.hypot(c.x - around.x, c.z - around.z);
       if (d > GRAZE_RANGE || d >= bd) continue;
       if (this.bugs.some((b) => b !== bug && b.target >= 0 && this.clumpOf[b.target] === c.id)) continue;
-      const m = c.members.find((i) => !this.idx.hidden[i]);
+      const m = c.members.find((i) => this.canEat(i, bug));
       if (m !== undefined) { best = m; bd = d; }
     }
     if (best >= 0) return best;
-    // No clumps near: try a few random spots around you, away from the other ladybugs.
+    // No clumps: try a few random spots, away from the other ladybugs.
     const p = new THREE.Vector3();
+    const plot = bug.plot >= 0 ? this.meadow.plots[bug.plot] : null;
     for (let k = 0; k < 16; k++) {
-      const a = Math.random() * Math.PI * 2, r = 2 + Math.random() * (GRAZE_RANGE - 2);
-      p.set(playerPos.x + Math.cos(a) * r, 0, playerPos.z + Math.sin(a) * r);
+      if (plot) p.set(plot.x0 + 0.5 + Math.random() * (PLOT_SIZE - 1), 0, plot.z0 + 0.5 + Math.random() * (PLOT_SIZE - 1));
+      else {
+        const a = Math.random() * Math.PI * 2, r = 2 + Math.random() * (GRAZE_RANGE - 2);
+        p.set(around.x + Math.cos(a) * r, 0, around.z + Math.sin(a) * r);
+      }
       if (this.bugs.some((b) => b !== bug && b.target >= 0 &&
         Math.hypot(this.idx.x[b.target] - p.x, this.idx.z[b.target] - p.z) < 3)) continue;
       const i = this.nearestEdible(p, 1.5, bug);
       if (i >= 0) return i;
     }
+    // In a plot, hunt down the last few stragglers too.
+    if (plot) return this.nearestEdible(bug.pos, PLOT_SIZE * 1.5, bug);
     return -1;
   }
+
+  // ---------- sending ladybugs to plots ----------
+  plotCenter(id) {
+    const p = this.meadow.plots[id];
+    return _center.set(p.x0 + PLOT_SIZE / 2, 0, p.z0 + PLOT_SIZE / 2);
+  }
+  onPlot(id) { return this.bugs.filter((b) => b.plot === id).length; }
+  followers() { return this.bugs.filter((b) => b.plot < 0).length; }
+
+  // Send one of the ladybugs that are with you to work plot `id`.
+  // Returns false if none are free.
+  assign(id) {
+    const b = this.bugs.find((x) => x.plot < 0);
+    if (!b) return false;
+    b.plot = id;
+    if (b.state !== 'deliver') b.goHome(0.3); // drop what she's doing and fly over
+    return true;
+  }
+  // Call every ladybug back to you. Returns how many came.
+  recallAll() {
+    let n = 0;
+    for (const b of this.bugs) if (b.plot >= 0) { b.plot = -1; if (b.state !== 'deliver') b.goHome(0.5); n++; }
+    return n;
+  }
+  // Her plot has nothing left to eat: back to you.
+  plotFinished(bug) {
+    const id = bug.plot;
+    bug.plot = -1;
+    bug.goHome(1);
+    if (this.onPlotDone) this.onPlotDone(bug, id);
+  }
+  assignments() { return this.bugs.map((b) => b.plot); }
+  restore(list) { (list || []).forEach((id, k) => { if (this.bugs[k] && this.meadow.plots[id]) this.bugs[k].plot = id; }); }
 
   eat(i) { this.meadow.take(i, false); }
 

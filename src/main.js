@@ -37,6 +37,10 @@ const save = {
   tools: Object.assign({ carrier: 0, gear: 0, price: 0, boots: 0, magnifier: 0, pouch: 0, ladybug: 0, mower: 0 }, loaded.tools),
   unlocked: Object.assign({ wildflower: false }, loaded.unlocked),
   meadow: loaded.meadow || null,
+  ladybugSold: loaded.ladybugSold || 0,
+  shopHint: loaded.shopHint || false,
+  sentLadybug: loaded.sentLadybug || false,
+  ladybugPlots: loaded.ladybugPlots || [], // which plot each ladybug works (-1 = with you)
   playtest: Object.assign({ sec: 0, log: [] }, loaded.playtest), // play time + a diary of milestones
 };
 const BUILD = '2026-12-06';
@@ -45,6 +49,7 @@ function logEvent(what) { save.playtest.log.push([Math.round(save.playtest.sec),
 let saveDirty = false, saveTimer = 0;
 function writeSave() {
   save.meadow = meadow.serialize();
+  save.ladybugPlots = ladybugs.assignments();
   localStorage.setItem(SAVE_KEY, JSON.stringify(save));
   saveDirty = false;
 }
@@ -112,7 +117,7 @@ const ladybugs = new Ladybugs(scene, meadow, (bug, count) => {
   bumpLuck(); refreshHud();
   const near = Math.hypot(bug.pos.x - player.pos.x, bug.pos.z - player.pos.z) < 25;
   if (near) { sound.tink(); floatText(`+${+earned.toFixed(2)} Luck`, bug.pos, 'small'); }
-  if (save.ladybugSold === count) toast(`Your ladybug sold ${count} clovers at the shed: +${+earned.toFixed(2)} Luck!`, 3.5);
+  if (save.ladybugSold === count) toast(`Your ladybug sold ${count} clovers at the stand: +${+earned.toFixed(2)} Luck!`, 3.5);
 });
 
 // Apply tool levels to the game (called at start and after every purchase).
@@ -127,6 +132,30 @@ function applyTools(fromShed = false) {
   ladybugs.setCount(stats.ladybugs, fromShed ? shedDoor(new THREE.Vector3()) : player.pos.clone().setY(player.pos.y + 1.2));
 }
 applyTools();
+ladybugs.restore(save.ladybugPlots);
+
+// ---------- sending ladybugs to plots ----------
+// L while standing in a plot: send a ladybug to work it (she stays there,
+// eating and selling, until it's empty). L outside the plots: call them all back.
+ladybugs.onPlotDone = (bug, id) => {
+  markDirty();
+  toast(`Your ladybug ate everything in plot ${meadow.plots[id].name} and came back to you.`, 3);
+};
+function sendLadybug() {
+  if (!stats.ladybugs) { toast('No ladybugs yet. Buy one at the Garden Shed.', 2); return; }
+  const p = meadow.plots[plotIdAt(player.pos.x, player.pos.z)];
+  if (!p) {
+    const n = ladybugs.recallAll();
+    toast(n ? `Called ${n} ladybug${n === 1 ? '' : 's'} back to you.` : 'Stand in a plot and press L to send a ladybug there.', 2.2);
+  } else if (ladybugs.assign(p.id)) {
+    const free = ladybugs.followers();
+    toast(`Ladybug sent to plot ${p.name}.` + (free ? ` ${free} still with you.` : ' Press L outside the plots to call them back.'), 2.5);
+    if (!save.sentLadybug) { save.sentLadybug = true; logEvent(`sent a ladybug to a plot`); }
+  } else {
+    toast('All your ladybugs are busy in plots. Press L outside the plots to call them back.', 2.8);
+  }
+  markDirty(); refreshPlot();
+}
 
 // ---------- HUD ----------
 const $ = (id) => document.getElementById(id);
@@ -156,7 +185,9 @@ function refreshPlot() {
   const id = plotIdAt(player.pos.x, player.pos.z);
   const p = meadow.plots[id];
   if (!p) { plotEl.textContent = ''; lastPlot = id; return; }
-  plotEl.textContent = p.lawn ? 'The shed lawn' : p.done ? `Plot ${p.name} · cleared ✓` : `Plot ${p.name} · ${Math.floor(meadow.plotProgress(p) * 100)}% cleared`;
+  const bugs = ladybugs.onPlot(id);
+  plotEl.textContent = (p.lawn ? 'The shed lawn' : p.done ? `Plot ${p.name} · cleared ✓` : `Plot ${p.name} · ${Math.floor(meadow.plotProgress(p) * 100)}% cleared`)
+    + (bugs ? ` · 🐞${bugs > 1 ? '×' + bugs : ''} working` : '');
   plotEl.classList.toggle('done', p.done);
   lastPlot = id;
 }
@@ -363,7 +394,8 @@ function buyTool(t) {
   logEvent(`bought ${t.id === 'carrier' ? stats.carrier.name : t.id === 'gear' ? stats.gear.name : `${t.name} ${lvl + 1}`} (${cost.toLocaleString()} Luck)`);
   writeSave();
   sound.chime(true);
-  if (t.id === 'ladybug' && lvl === 0) setTimeout(() => toast('A ladybug flew out of the shed to help you!', 3), 300);
+  if (t.id === 'ladybug') setTimeout(() => toast(lvl === 0 ? 'A ladybug flew out of the shed to help you! Stand in a plot and press L to put her to work there.'
+    : 'Another ladybug! Press L in a plot to send her there.', 4), 300);
   if (t.id === 'gear') setTimeout(() => toast(`New gear: ${stats.gear.name}! ${stats.gear.hold ? 'Hold the mouse button to gather.' : ''}`, 3), 300);
   if (t.id === 'mower') {
     if (lvl === 0) mower.toggle(true);
@@ -461,6 +493,8 @@ addEventListener('keydown', (e) => {
     else if (nearStand && player.enabled) sellAtStand();
   } else if (e.code === 'KeyQ' && !e.repeat && player.enabled) {
     toggleMower();
+  } else if (e.code === 'KeyL' && !e.repeat && player.enabled) {
+    sendLadybug();
   } else if (e.code === 'Escape' && shopOpen) {
     closeShop(false);
   }

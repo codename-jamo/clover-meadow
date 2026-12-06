@@ -88,7 +88,7 @@ export const TOOLS = [
   },
   {
     id: 'ladybug', kind: 'critter', name: 'Ladybug', icon: '🐞', max: 3, base: 150, growth: 2.2,
-    blurb: 'Munches clovers near you (she loves clumps!) and flies them to the shed to sell. She leaves the lucky ones for you.',
+    blurb: 'Munches clovers near you (she loves clumps!) and flies them to the stand to sell. Press L in a plot to send her to work it. She leaves the lucky ones for you.',
     effect: (l) => `${l} ladybug${l === 1 ? '' : 's'}`,
   },
   {

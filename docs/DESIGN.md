@@ -269,6 +269,12 @@ haystack (`src/critters.js`):
    (at your Clover Bundles price), a "+Luck" pops up and she comes back.
 4. Eaten clovers count toward clearing plots, just like yours.
 5. If you wander more than 25 m away, she stops and comes back to you.
+6. **Plot jobs:** stand in a plot and press **L** to send one of the
+   ladybugs that are with you to work that plot. She eats only inside it,
+   however far away you go, flies her full tummy to the stand and returns to
+   the plot. When the plot has nothing left she comes back to you (with a
+   toast). L outside the plots calls all of them back. The plot label shows
+   "🐞 working", and assignments are saved.
 
 Measured: about 30 clovers a minute per ladybug including the trips to the
 shed (2 ladybugs: 133 eaten in 2 minutes, 6 clumps opened).
