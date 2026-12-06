@@ -102,4 +102,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #dcefff;
   color: #3c7d26; background: rgba(95, 174, 62, 0.15); }
 .small-btn:hover { background: rgba(95, 174, 62, 0.28); }
 #copy-note:empty { display: none; }
+#pause-extra .fine { font-size: 12px; margin: 8px 0 0; }
 #copy-note textarea { font: 11px monospace; margin-top: 6px; }

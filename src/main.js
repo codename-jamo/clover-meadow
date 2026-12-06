@@ -15,7 +15,7 @@ import { plotIdAt } from './plots.js';
 import { buildShed, buildStand, canUseShed, canUseStand, shedDoor } from './shed.js';
 import { TOOLS, toolCost, toolStats, UNLOCK_WILDFLOWER } from './tools.js';
 import { PushMower } from './mower.js';
-import { settings, bindSettingsUI, statsReport, copyText } from './settings.js';
+import { settings, bindSettingsUI, statsReport, copyText, feedbackLink } from './settings.js';
 import { HeldMagnifier } from './held.js';
 import { Player } from './player.js';
 import { Effects } from './fx.js';
@@ -438,7 +438,12 @@ function applySettings() {
 }
 bindSettingsUI(applySettings);
 applySettings();
-$('copy-stats').addEventListener('click', () => {
+const playtestReport = () => statsReport(save, { build: BUILD, plotsDone: meadow.plots.filter((p) => p.done && !p.lawn).length,
+  plotsTotal: meadow.plots.filter((p) => !p.lawn).length });
+$('send-feedback').addEventListener('click', () => {
+  writeSave();
+  window.open(feedbackLink(playtestReport()), '_blank', 'noopener');
+});$('copy-stats').addEventListener('click', () => {
   const report = statsReport(save, { build: BUILD, plotsDone: meadow.plots.filter((p) => p.done && !p.lawn).length,
     plotsTotal: meadow.plots.filter((p) => !p.lawn).length });
   copyText(report, $('copy-note'));

@@ -51,6 +51,25 @@ export function statsReport(save, extra) {
   return lines.join('\n');
 }
 
+// Feedback goes to the game's GitHub page as a new "issue" (a suggestion or
+// bug report), already filled in with the playtest stats. The tester just
+// writes their thoughts and clicks Submit (needs a free GitHub account).
+const FEEDBACK_URL = 'https://github.com/codename-jamo/clover-meadow/issues/new';
+export function feedbackLink(report) {
+  // Keep the link short enough for browsers: only the most recent timeline lines.
+  const lines = report.split('\n'), head = lines.indexOf('Timeline:') + 1;
+  let dropped = 0;
+  while (lines.join('\n').length > 3500 && lines.length > head + 1) { lines.splice(head, 1); dropped++; }
+  if (dropped) lines.splice(head, 0, `  (${dropped} older lines left out)`);
+  const stats = lines.join('\n');
+  const body = [
+    '**What happened, or what is your idea?**', '', '', '',
+    '**Anything confusing, annoying, or really fun?**', '', '', '',
+    '<details><summary>Playtest stats (added automatically)</summary>', '', '```', stats, '```', '</details>',
+  ].join('\n');
+  return `${FEEDBACK_URL}?${new URLSearchParams({ title: 'Feedback: ', labels: 'feedback', body })}`;
+}
+
 // Copy text to the clipboard; if the browser won't, show it to copy by hand.
 export async function copyText(text, noteEl) {
   try {
